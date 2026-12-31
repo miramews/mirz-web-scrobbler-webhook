@@ -106,6 +106,7 @@ form.search a.clear:hover{color:var(--text)}
 
 footer{position:relative;color:var(--faint);font-size:12px;margin:34px 0 44px;padding-top:18px}
 footer::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(160,120,255,.5),transparent)}
+.footer-updated{display:block;margin-top:6px;color:var(--faint);font-variant-numeric:tabular-nums}
 
 @media(max-width:640px){
   main{padding:32px 16px 0}
@@ -214,11 +215,18 @@ footer::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;back
 </nav>
 {% endif %}
 
-<footer>Browsing the retained {{ retention_days }}-day archive, grouped by day in MYT (UTC+8). Times shown in MYT and UTC. Search, page navigation, and Jump to date browse the retained records. Older scrobbles are deleted automatically.</footer>
+<footer>
+  Browsing the retained {{ retention_days }}-day archive, grouped by day in MYT (UTC+8). Times shown in MYT and UTC. Search, page navigation, and Jump to date browse the retained records. Older scrobbles are deleted automatically.
+  <span class="footer-updated" id="footer-updated">Last updated: {{ now_myt }} MYT</span>
+</footer>
 </main>
-  <script>
+<script>
 (function () {
-  const INTERVAL_MS = 60000; // 60 seconds
+  const INTERVAL_MS = 240000; // 240 seconds
+
+  // Only auto-refresh the "live" view: page 1, no search, no date filter
+  const isLiveView = {{ 'true' if (page == 1 and not search and not selected_date) else 'false' }};
+  if (!isLiveView) return;
 
   // Don't refresh while the user is typing in the search box
   let typing = false;

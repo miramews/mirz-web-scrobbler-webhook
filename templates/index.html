@@ -124,6 +124,21 @@ footer::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;back
 @media (prefers-reduced-transparency: reduce){
   .glassy,.day-label{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(19,15,31,.96)}
 }
+
+.archive-controls{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;margin:0 0 28px;padding:16px 18px;border-radius:16px}
+.archive-controls form{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:0}
+.archive-controls label,.browse-label{font-size:12px;font-weight:700;color:var(--muted)}
+.archive-controls input[type=date]{background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:11px;padding:10px 12px;color:var(--text);font:inherit;color-scheme:dark}
+.archive-controls button,.pager a,.pager span{display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,.055);border:1px solid var(--line-strong);border-radius:11px;padding:9px 13px;color:var(--text);font:700 12px var(--font-body);text-decoration:none;transition:background .2s,border-color .2s}
+.archive-controls button,.pager a{cursor:pointer}
+.archive-controls button:hover,.pager a:hover{background:rgba(167,139,250,.15);border-color:rgba(167,139,250,.5)}
+.archive-controls button.primary{background:var(--grad-bright);color:#170b22;border:0}
+.pager{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin:28px 0 8px}
+.pager .current{background:var(--grad);color:#fff;border-color:transparent}
+.pager .disabled{opacity:.35;pointer-events:none}
+.pager-info{width:100%;text-align:center;color:var(--muted);font-size:12px;margin-bottom:4px}
+@media(max-width:640px){.archive-controls{align-items:flex-start}.archive-controls form{width:100%}.archive-controls input[type=date]{flex:1;min-width:0}}
+
 </style>
 </head>
 <body>
@@ -141,6 +156,26 @@ footer::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;back
   <button type="submit">Search</button>
   {% if search %}<a class="clear" href="/" aria-label="Clear search">Clear</a>{% endif %}
 </form>
+
+<section class="archive-controls glassy" aria-label="Archive date and pagination controls">
+  <form method="get" action="/">
+    {% if search %}<input type="hidden" name="q" value="{{ search }}">{% endif %}
+    <label for="jump-date">Jump to date</label>
+    <input id="jump-date" type="date" name="date" value="{{ selected_date or '' }}"
+           min="{{ date_min }}" max="{{ date_max }}" required>
+    <button class="primary" type="submit">Go to date</button>
+    {% if selected_date %}<a class="clear" href="{{ url_for('index', q=search) if search else url_for('index') }}">Clear date</a>{% endif %}
+  </form>
+  <div>
+    <div class="browse-label">Browse retained history</div>
+    <div class="pager" style="justify-content:flex-start;margin:8px 0 0">
+      <a class="{{ 'disabled' if not has_newer else '' }}" href="{{ url_for('index', page=page-1, q=search, date=selected_date) if has_newer else '#' }}">← Newer</a>
+      <span class="current">Page {{ page }} / {{ total_pages }}</span>
+      <a class="{{ 'disabled' if not has_older else '' }}" href="{{ url_for('index', page=page+1, q=search, date=selected_date) if has_older else '#' }}">Older →</a>
+    </div>
+  </div>
+</section>
+
 {% if error %}<div class="error" role="alert">{{ error }}<p>Check the Render PostgreSQL database connection.</p></div>{% endif %}
 {% if not days and not error %}
 <div class="empty glassy">
@@ -166,7 +201,20 @@ footer::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;back
   </div>
 </section>
 {% endfor %}
-<footer>Showing up to {{ page_limit }} recent entries from the last {{ retention_days }} days, grouped by day in MYT (UTC+8). Times shown in MYT and UTC. Older scrobbles are deleted automatically.</footer>
+
+{% if not error and total_pages > 1 %}
+<nav class="pager" aria-label="Archive pages">
+  <div class="pager-info">Showing {{ range_start }}–{{ range_end }} of {{ filtered_total }} matching scrobbles{% if selected_date %} on {{ selected_date }}{% elif search %} in search results{% else %} from the retained {{ retention_days }}-day archive{% endif %}.</div>
+  <a class="{{ 'disabled' if page <= 1 else '' }}" href="{{ url_for('index', page=page-1, q=search, date=selected_date) if page > 1 else '#' }}">← Newer</a>
+  {% for p in page_numbers %}
+    {% if p == page %}<span class="current" aria-current="page">{{ p }}</span>
+    {% else %}<a href="{{ url_for('index', page=p, q=search, date=selected_date) }}">{{ p }}</a>{% endif %}
+  {% endfor %}
+  <a class="{{ 'disabled' if page >= total_pages else '' }}" href="{{ url_for('index', page=page+1, q=search, date=selected_date) if page < total_pages else '#' }}">Older →</a>
+</nav>
+{% endif %}
+
+<footer>Browsing the retained {{ retention_days }}-day archive, grouped by day in MYT (UTC+8). Times shown in MYT and UTC. Search, page navigation, and Jump to date browse the retained records. Older scrobbles are deleted automatically.</footer>
 </main>
 </body>
 </html>

@@ -109,33 +109,72 @@ def index():
     try:
         init_db()
         search = request.args.get("q", "").strip()[:100]
+        selected_date = request.args.get("date", "").strip()
+        try:
+            page = max(1, int(request.args.get("page", "1")))
+        except (TypeError, ValueError):
+            page = 1
+
+        # Browse by Malaysia local date (MYT, UTC+8); database timestamps are UTC-aware.
+        date_value = None
+        if selected_date:
+            try:
+                date_value = datetime.strptime(selected_date, "%Y-%m-%d").date()
+            except ValueError:
+                selected_date = ""
+
+        where = ["COALESCE(played_at, received_at) >= NOW() - make_interval(days => %s)"]
+        params = [RETENTION_DAYS]
+        if search:
+            pattern = "%" + search + "%"
+            where.append("(artist ILIKE %s OR track ILIKE %s OR album ILIKE %s)")
+            params.extend([pattern, pattern, pattern])
+        if date_value:
+            where.append("(played_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date = %s")
+            params.append(date_value)
+
+        where_sql = " WHERE " + " AND ".join(where)
         with db() as conn, conn.cursor(cursor_factory=RealDictCursor) as cur:
-            if search:
-                pattern = "%" + search + "%"
-                cur.execute("""
-                    SELECT artist, track, album, played_at, duration, source, artwork_url, track_url
-                    FROM scrobbles
-                    WHERE artist ILIKE %s OR track ILIKE %s OR album ILIKE %s
-                    ORDER BY played_at DESC NULLS LAST, id DESC LIMIT %s
-                """, (pattern, pattern, pattern, PAGE_LIMIT))
-            else:
-                cur.execute("""
-                    SELECT artist, track, album, played_at, duration, source, artwork_url, track_url
-                    FROM scrobbles
-                    ORDER BY played_at DESC NULLS LAST, id DESC LIMIT %s
-                """, (PAGE_LIMIT,))
+            cur.execute("SELECT COUNT(*) AS total FROM scrobbles" + where_sql, tuple(params))
+            filtered_total = cur.fetchone()["total"]
+            total_pages = max(1, (filtered_total + PAGE_LIMIT - 1) // PAGE_LIMIT)
+            page = min(page, total_pages)
+            offset = (page - 1) * PAGE_LIMIT
+            cur.execute("""
+                SELECT artist, track, album, played_at, duration, source, artwork_url, track_url
+                FROM scrobbles
+            """ + where_sql + """
+                ORDER BY played_at DESC NULLS LAST, id DESC
+                LIMIT %s OFFSET %s
+            """, tuple(params + [PAGE_LIMIT, offset]))
             rows = cur.fetchall()
-            cur.execute("SELECT COUNT(*) AS total FROM scrobbles")
-            total = cur.fetchone()["total"]
+            cur.execute("SELECT COUNT(*) AS total FROM scrobbles WHERE COALESCE(played_at, received_at) >= NOW() - make_interval(days => %s)",
+                        (RETENTION_DAYS,))
+            archive_total = cur.fetchone()["total"]
+
         days = group_by_day(rows)
-        return render_template("index.html", days=days, error=None, search=search, total=total,
-                               page_limit=PAGE_LIMIT, retention_days=RETENTION_DAYS)
+        page_numbers = range(max(1, page - 3), min(total_pages, page + 3) + 1)
+        today_myt = datetime.now(MYT).date()
+        date_min = (today_myt - timedelta(days=max(0, RETENTION_DAYS - 1))).isoformat()
+        date_max = today_myt.isoformat()
+        return render_template(
+            "index.html", days=days, error=None, search=search, total=archive_total,
+            page_limit=PAGE_LIMIT, retention_days=RETENTION_DAYS, page=page,
+            total_pages=total_pages, page_numbers=page_numbers, filtered_total=filtered_total,
+            range_start=(offset + 1 if filtered_total else 0),
+            range_end=min(offset + PAGE_LIMIT, filtered_total),
+            has_newer=page > 1, has_older=page < total_pages,
+            selected_date=selected_date, date_min=date_min, date_max=date_max,
+            archive_total=archive_total,
+        )
     except Exception:
         app.logger.exception("Archive page could not load")
         return render_template("index.html", days=[], error="The database is not ready or could not be reached.",
                                search=request.args.get("q", ""), total=0,
-                               page_limit=PAGE_LIMIT, retention_days=RETENTION_DAYS), 500
-
+                               page_limit=PAGE_LIMIT, retention_days=RETENTION_DAYS,
+                               page=1, total_pages=1, page_numbers=[1], filtered_total=0,
+                               range_start=0, range_end=0, has_newer=False, has_older=False,
+                               selected_date="", date_min="", date_max="", archive_total=0), 500
 
 @app.get("/health")
 def health():

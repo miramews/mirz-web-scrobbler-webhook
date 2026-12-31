@@ -321,13 +321,17 @@ footer::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;back
 <main>
 <div class="search-row">
   <nav class="browse-tabs" aria-label="Browse scrobbles">
-    <a href="{{ url_for('index', q=search, date=selected_date) if search or selected_date else url_for('index') }}"
-       class="browse-tab active" aria-current="page">All Tracks</a>
-    <a href="#track-list" class="browse-tab" data-browse="artist">By Artist</a>
-    <a href="#track-list" class="browse-tab" data-browse="album">By Album</a>
+    <a href="{{ url_for('index', q=search, date=selected_date, browse='all') if search or selected_date else url_for('index') }}"
+       class="browse-tab {{ 'active' if browse == 'all' else '' }}" {% if browse == 'all' %}aria-current="page"{% endif %}>All Tracks</a>
+    <a href="{{ url_for('index', q=search, date=selected_date, browse='artist') }}"
+       class="browse-tab {{ 'active' if browse == 'artist' else '' }}" {% if browse == 'artist' %}aria-current="page"{% endif %}>By Artist</a>
+    <a href="{{ url_for('index', q=search, date=selected_date, browse='album') }}"
+       class="browse-tab {{ 'active' if browse == 'album' else '' }}" {% if browse == 'album' %}aria-current="page"{% endif %}>By Album</a>
   </nav>
   <form class="search" method="get" role="search">
-    <input name="q" value="{{ search }}" placeholder="Search tracks…" aria-label="Search scrobbles">
+    {% if browse != 'all' %}<input type="hidden" name="browse" value="{{ browse }}">{% endif %}
+    {% if selected_date %}<input type="hidden" name="date" value="{{ selected_date }}">{% endif %}
+    <input name="q" value="{{ search }}" placeholder="{{ 'Search artists…' if browse == 'artist' else 'Search albums…' if browse == 'album' else 'Search tracks…' }}" aria-label="{{ 'Search artists' if browse == 'artist' else 'Search albums' if browse == 'album' else 'Search scrobbles' }}">
     <button type="submit">Search</button>
     {% if search %}<a class="clear" href="/" aria-label="Clear search">Clear</a>{% endif %}
   </form>
@@ -419,49 +423,7 @@ footer::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;back
   }, INTERVAL_MS);
 })();
 
-// Browse tabs: switch the search field's scope for quick client-side filtering
-// of currently rendered archive cards.
-(function () {
-  const tabs = document.querySelectorAll('.browse-tab[data-browse]');
-  const cards = document.querySelectorAll('.track');
-  const searchInput = document.querySelector('form.search input[name="q"]');
-  const searchForm = document.querySelector('form.search');
-  const allTab = document.querySelector('.browse-tab.active');
-  let mode = 'all';
 
-  function applyFilter() {
-    const term = (searchInput.value || '').trim().toLowerCase();
-    cards.forEach(card => {
-      const title = card.querySelector('.title')?.textContent.toLowerCase() || '';
-      const artist = card.querySelector('.sub')?.textContent.toLowerCase() || '';
-      const album = artist.split(' · ').slice(1).join(' · ');
-      let text = title + ' ' + artist;
-      if (mode === 'artist') text = artist.split(' · ')[0];
-      if (mode === 'album') text = album;
-      card.style.display = !term || text.includes(term) ? '' : 'none';
-    });
-  }
-
-  tabs.forEach(tab => {
-    tab.addEventListener('click', event => {
-      event.preventDefault();
-      mode = tab.dataset.browse;
-      tabs.forEach(item => item.classList.toggle('active', item === tab));
-      allTab?.classList.remove('active');
-      searchInput.placeholder = mode === 'artist' ? 'Search artists…' : 'Search albums…';
-      searchInput.setAttribute('aria-label', mode === 'artist' ? 'Search artists' : 'Search albums');
-      applyFilter();
-    });
-  });
-
-  searchInput.addEventListener('input', applyFilter);
-  searchForm.addEventListener('submit', event => {
-    if (mode !== 'all') {
-      event.preventDefault();
-      applyFilter();
-    }
-  });
-})();
 </script>
 </body>
 </html>

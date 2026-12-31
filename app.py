@@ -1,18 +1,23 @@
-import os
 import json
+import os
 from datetime import datetime, timezone
-from flask import Flask, request, jsonify, render_template
+from functools import wraps
+
 import psycopg2
 from psycopg2.extras import RealDictCursor
+from flask import Flask, abort, jsonify, render_template, request
 
 app = Flask(__name__)
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
 WEBHOOK_SECRET = os.environ.get("WEBHOOK_SECRET", "")
+ARCHIVE_PASSWORD = os.environ.get("ARCHIVE_PASSWORD", "")
+
 
 def db():
     if not DATABASE_URL:
-        raise RuntimeError("DATABASE_URL is not configured. Add a Render PostgreSQL database and set DATABASE_URL.")
+        raise RuntimeError("DATABASE_URL is not configured. Connect the Render PostgreSQL database.")
     return psycopg2.connect(DATABASE_URL)
+
 
 def init_db():
     with db() as conn, conn.cursor() as cur:
@@ -34,35 +39,81 @@ def init_db():
             )
         """)
 
+
+def archive_auth():
+    if not ARCHIVE_PASSWORD:
+        # Fail closed: do not accidentally expose the listening history.
+        return False
+    auth = request.authorization
+    return bool(auth and auth.password == ARCHIVE_PASSWORD)
+
+
+def require_archive_auth(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if not archive_auth():
+            return ("Archive is private. Sign in using any username and your Render ARCHIVE_PASSWORD.",
+                    401, {"WWW-Authenticate": 'Basic realm="Personal Scrobble Archive"'})
+        return view(*args, **kwargs)
+    return wrapped
+
+
 @app.get("/")
+@require_archive_auth
 def index():
     try:
         init_db()
+        search = request.args.get("q", "").strip()[:100]
         with db() as conn, conn.cursor(cursor_factory=RealDictCursor) as cur:
-            cur.execute("SELECT artist, track, album, played_at, duration, source, artwork_url FROM scrobbles ORDER BY played_at DESC NULLS LAST, id DESC LIMIT 500")
+            if search:
+                pattern = "%" + search + "%"
+                cur.execute("""
+                    SELECT artist, track, album, played_at, duration, source, artwork_url, track_url
+                    FROM scrobbles
+                    WHERE artist ILIKE %s OR track ILIKE %s OR album ILIKE %s
+                    ORDER BY played_at DESC NULLS LAST, id DESC LIMIT 500
+                """, (pattern, pattern, pattern))
+            else:
+                cur.execute("""
+                    SELECT artist, track, album, played_at, duration, source, artwork_url, track_url
+                    FROM scrobbles
+                    ORDER BY played_at DESC NULLS LAST, id DESC LIMIT 500
+                """)
             rows = cur.fetchall()
-        return render_template("index.html", tracks=rows, error=None)
-    except Exception as exc:
-        return render_template("index.html", tracks=[], error=str(exc)), 500
+            cur.execute("SELECT COUNT(*) AS total FROM scrobbles")
+            total = cur.fetchone()["total"]
+        return render_template("index.html", tracks=rows, error=None, search=search, total=total)
+    except Exception:
+        app.logger.exception("Archive page could not load")
+        return render_template("index.html", tracks=[], error="The database is not ready or could not be reached.",
+                               search=request.args.get("q", ""), total=0), 500
+
 
 @app.get("/health")
 def health():
     return jsonify(status="ok")
 
+
 @app.post("/webhook/<secret>")
 def webhook(secret):
     if not WEBHOOK_SECRET or secret != WEBHOOK_SECRET:
-        return jsonify(error="unauthorized"), 401
+        return jsonify(status="ignored"), 200
+
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict):
-        return jsonify(error="Expected JSON body"), 400
+        return jsonify(status="ignored", reason="JSON body expected"), 200
+
+    # Web Scrobbler sends several event types. Save only completed scrobble events.
     if payload.get("eventName") != "scrobble":
-        return jsonify(status="ignored", event=payload.get("eventName")), 200
+        return jsonify(status="ok", ignored=True), 200
 
     data = payload.get("data") or {}
-    songs = data.get("songs") or ([data["song"]] if data.get("song") else [])
-    saved = 0
+    songs = data.get("songs") or ([data["song"]] if isinstance(data.get("song"), dict) else [])
+    if not isinstance(songs, list):
+        songs = []
+
     init_db()
+    saved = 0
     with db() as conn, conn.cursor() as cur:
         for song in songs:
             if not isinstance(song, dict):
@@ -74,21 +125,36 @@ def webhook(secret):
             track = processed.get("track") or parsed.get("track")
             if not artist or not track:
                 continue
+
             timestamp = metadata.get("startTimestamp")
-            played_at = datetime.fromtimestamp(timestamp, timezone.utc) if timestamp else None
+            try:
+                played_at = datetime.fromtimestamp(float(timestamp), timezone.utc) if timestamp else None
+            except (ValueError, TypeError, OverflowError):
+                played_at = None
+
             duration = parsed.get("duration") or processed.get("duration")
-            source = song.get("connectorLabel")
+            try:
+                duration = int(float(duration)) if duration else None
+            except (ValueError, TypeError, OverflowError):
+                duration = None
+
+            source = song.get("connectorLabel") or metadata.get("label")
             track_url = metadata.get("trackUrl")
             artwork = parsed.get("trackArt") or metadata.get("trackArtUrl")
+            album = processed.get("album") or parsed.get("album")
+            album_artist = processed.get("albumArtist") or parsed.get("albumArtist")
+
             cur.execute("""
-                INSERT INTO scrobbles (artist, track, album, album_artist, played_at, duration, source, track_url, artwork_url, raw_json)
+                INSERT INTO scrobbles
+                    (artist, track, album, album_artist, played_at, duration, source, track_url, artwork_url, raw_json)
                 VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
                 ON CONFLICT (artist, track, played_at) DO NOTHING
-            """, (artist, track, processed.get("album") or parsed.get("album"),
-                  processed.get("albumArtist") or parsed.get("albumArtist"),
-                  played_at, duration, source, track_url, artwork, json.dumps(song)))
+            """, (artist, track, album, album_artist, played_at, duration, source,
+                  track_url, artwork, json.dumps(song)))
             saved += cur.rowcount
+
     return jsonify(status="ok", received=len(songs), stored=saved), 200
+
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))

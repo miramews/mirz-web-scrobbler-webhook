@@ -20,7 +20,7 @@ def _env_int(name, default):
         return default
 
 
-RETENTION_DAYS = _env_int("RETENTION_DAYS", 14)
+RETENTION_DAYS = _env_int("RETENTION_DAYS", 30)
 PAGE_LIMIT = _env_int("PAGE_LIMIT", 2000)
 MYT = timezone(timedelta(hours=8), "MYT")
 

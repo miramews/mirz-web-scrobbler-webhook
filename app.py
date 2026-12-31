@@ -110,9 +110,7 @@ def index():
     try:
         init_db()
         search = request.args.get("q", "").strip()[:100]
-        browse = request.args.get("browse", "all").strip().lower()
-        if browse not in ("all", "artist", "album"):
-            browse = "all"
+        source = request.args.get("source", "").strip()[:100]
         selected_date = request.args.get("date", "").strip()
         try:
             page = max(1, int(request.args.get("page", "1")))
@@ -131,15 +129,11 @@ def index():
         params = [RETENTION_DAYS]
         if search:
             pattern = "%" + search + "%"
-            if browse == "artist":
-                where.append("artist ILIKE %s")
-                params.append(pattern)
-            elif browse == "album":
-                where.append("album ILIKE %s")
-                params.append(pattern)
-            else:
-                where.append("(artist ILIKE %s OR track ILIKE %s OR album ILIKE %s)")
-                params.extend([pattern, pattern, pattern])
+            where.append("(artist ILIKE %s OR track ILIKE %s OR album ILIKE %s)")
+            params.extend([pattern, pattern, pattern])
+        if source:
+            where.append("source = %s")
+            params.append(source)
         if date_value:
             where.append("(played_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date = %s")
             params.append(date_value)
@@ -161,6 +155,13 @@ def index():
             rows = cur.fetchall()
             cur.execute("SELECT COUNT(*) AS total FROM scrobbles")
             total = cur.fetchone()["total"]
+            cur.execute("""
+                SELECT DISTINCT source FROM scrobbles
+                WHERE source IS NOT NULL AND source <> ''
+                  AND COALESCE(played_at, received_at) >= NOW() - make_interval(days => %s)
+                ORDER BY source
+            """, (RETENTION_DAYS,))
+            sources = [row["source"] for row in cur.fetchall()]
             cur.execute("SELECT COUNT(*) AS total FROM scrobbles WHERE COALESCE(played_at, received_at) >= NOW() - make_interval(days => %s)",
                         (RETENTION_DAYS,))
             archive_total = cur.fetchone()["total"]
@@ -171,7 +172,7 @@ def index():
         date_min = (today_myt - timedelta(days=max(0, RETENTION_DAYS - 1))).isoformat()
         date_max = today_myt.isoformat()
         return render_template(
-            "index.html", days=days, error=None, search=search, total=total,
+            "index.html", days=days, error=None, search=search, source=source, sources=sources, total=total,
             page_limit=PAGE_LIMIT, retention_days=RETENTION_DAYS, page=page,
             total_pages=total_pages, page_numbers=page_numbers, filtered_total=filtered_total,
             range_start=(offset + 1 if filtered_total else 0),
@@ -184,7 +185,7 @@ def index():
     except Exception:
         app.logger.exception("Archive page could not load")
         return render_template("index.html", days=[], error="The database is not ready or could not be reached.",
-                               search=request.args.get("q", ""), browse=request.args.get("browse", "all"), total=0,
+                               search=request.args.get("q", ""), source=request.args.get("source", ""), sources=[], total=0,
                                page_limit=PAGE_LIMIT, retention_days=RETENTION_DAYS,
                                page=1, total_pages=1, page_numbers=[1], filtered_total=0,
                                range_start=0, range_end=0, has_newer=False, has_older=False,

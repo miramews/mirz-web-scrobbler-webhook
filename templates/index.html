@@ -56,7 +56,6 @@ body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 var(--font-b
   overflow:hidden;
   background:#0a0812 url("https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=1920&q=80") center/cover no-repeat;
 }
-/* Gradient overlay: darkens top for text legibility, fades bottom into body bg */
 .hero::before{
   content:"";
   position:absolute;inset:0;
@@ -102,7 +101,6 @@ body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 var(--font-b
   color:var(--muted);
   text-shadow:0 1px 12px rgba(0,0,0,.6);
 }
-/* Tagline + saved pill, sitting at the bottom of the hero over the fade */
 .hero-meta{
   display:flex;justify-content:space-between;align-items:center;gap:16px;
   margin-top:6px;
@@ -115,11 +113,78 @@ main{position:relative;z-index:1;max-width:1000px;margin:0 auto;padding:24px 22p
 .glassy{background:var(--glass);border:1px solid var(--line);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.07);backdrop-filter:blur(16px) saturate(150%);-webkit-backdrop-filter:blur(16px) saturate(150%)}
 @supports not ((backdrop-filter:blur(4px)) or (-webkit-backdrop-filter:blur(4px))){.glassy{background:rgba(19,15,31,.94)}}
 
-form.search{display:flex;gap:10px;margin:0 0 24px}
-form.search input{flex:1;min-width:0;background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:14px;padding:13px 18px;color:var(--text);font:inherit;transition:border-color .3s var(--ease),box-shadow .3s var(--ease),background .3s var(--ease)}
+/* ---------- Search and browse tabs ---------- */
+.search-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:18px;
+  margin:0 0 24px;
+}
+.browse-tabs{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-shrink:0;
+}
+.browse-tab{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:12px 20px;
+  border-radius:999px;
+  color:var(--muted);
+  text-decoration:none;
+  font-size:14px;
+  font-weight:700;
+  white-space:nowrap;
+  transition:background .25s var(--ease),color .25s var(--ease),transform .25s var(--ease);
+}
+.browse-tab:hover{
+  color:var(--text);
+  background:rgba(255,255,255,.055);
+}
+.browse-tab.active{
+  background:var(--grad);
+  color:#fff;
+  box-shadow:0 6px 22px rgba(124,92,255,.22);
+}
+.browse-tab:active{transform:scale(.97)}
+
+form.search{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin:0;
+  min-width:0;
+  flex:1;
+  max-width:390px;
+}
+form.search input{
+  flex:1;
+  min-width:0;
+  background:rgba(255,255,255,.045);
+  border:1px solid var(--line);
+  border-radius:999px;
+  padding:13px 18px;
+  color:var(--text);
+  font:inherit;
+  transition:border-color .3s var(--ease),box-shadow .3s var(--ease),background .3s var(--ease);
+}
 form.search input::placeholder{color:var(--faint)}
 form.search input:focus{outline:none;border-color:rgba(167,139,250,.7);box-shadow:0 0 0 4px rgba(124,92,255,.22);background:rgba(255,255,255,.07)}
-form.search button{background:var(--grad-bright);color:#170b22;border:0;border-radius:14px;padding:0 24px;font:800 14px var(--font-body);letter-spacing:.02em;cursor:pointer;transition:transform .25s var(--ease),filter .25s var(--ease),box-shadow .25s var(--ease);box-shadow:0 6px 22px rgba(150,80,255,.35)}
+form.search button{
+  background:var(--grad-bright);
+  color:#170b22;
+  border:0;
+  border-radius:14px;
+  padding:0 24px;
+  font:800 14px var(--font-body);
+  letter-spacing:.02em;
+  cursor:pointer;
+  transition:transform .25s var(--ease),filter .25s var(--ease),box-shadow .25s var(--ease);
+  box-shadow:0 6px 22px rgba(150,80,255,.35)
+}
 form.search button:hover{filter:brightness(1.1);transform:translateY(-1px);box-shadow:0 10px 28px rgba(150,80,255,.45)}
 form.search button:active{transform:scale(.97)}
 form.search a.clear{display:flex;align-items:center;padding:0 10px;color:var(--muted);text-decoration:none;border-radius:10px;font-size:13px;font-weight:600}
@@ -141,7 +206,20 @@ form.search a.clear:hover{color:var(--text)}
 .day-count{color:var(--muted);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 
 .list{display:grid;gap:10px}
-.track{display:grid;grid-template-columns:56px 1fr auto;gap:14px;align-items:center;border-radius:16px;padding:12px 14px;position:relative;transition:transform .35s var(--ease),border-color .35s var(--ease),box-shadow .35s var(--ease);animation:rise .55s var(--ease) backwards;animation-delay:min(calc(var(--i)*40ms),480ms)}
+
+/* ---------- Four-column scrobble card ---------- */
+.track{
+  display:grid;
+  grid-template-columns:56px minmax(0,1fr) auto auto;
+  gap:14px;
+  align-items:center;
+  border-radius:16px;
+  padding:12px 14px;
+  position:relative;
+  transition:transform .35s var(--ease),border-color .35s var(--ease),box-shadow .35s var(--ease);
+  animation:rise .55s var(--ease) backwards;
+  animation-delay:min(calc(var(--i)*40ms),480ms)
+}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .track:hover{transform:translateY(-2px);border-color:rgba(167,139,250,.45);box-shadow:0 14px 40px rgba(4,2,12,.6),inset 0 1px 0 rgba(255,255,255,.09)}
 .track img{width:56px;height:56px;border-radius:12px;object-fit:cover;background:#272b33;box-shadow:0 0 0 1px var(--line-strong),0 6px 18px rgba(0,0,0,.5);transition:transform .4s var(--ease)}
@@ -158,6 +236,7 @@ form.search a.clear:hover{color:var(--text)}
 .source-soundcloud{background:rgba(255,139,56,.12);border-color:rgba(255,139,56,.42);color:#ffc38f}
 .source-bandcamp{background:rgba(98,154,169,.14);border-color:rgba(120,190,205,.42);color:#a8d8e2}
 .source-tidal{background:rgba(0,231,255,.1);border-color:rgba(0,231,255,.38);color:#8fe9f2}
+.track-source{white-space:nowrap;padding-left:8px;padding-right:8px}
 .time{text-align:right;white-space:nowrap}
 .myt{font-weight:800;font-size:13.5px;font-variant-numeric:tabular-nums;color:var(--text)}
 .myt em{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--accent);margin-left:3px}
@@ -167,17 +246,38 @@ footer{position:relative;color:var(--faint);font-size:12px;margin:34px 0 44px;pa
 footer::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(160,120,255,.5),transparent)}
 .footer-updated{display:block;margin-top:6px;color:var(--faint);font-variant-numeric:tabular-nums}
 
+@media(max-width:760px){
+  .search-row{align-items:stretch;flex-direction:column;gap:12px}
+  .browse-tabs{width:100%;gap:4px}
+  .browse-tab{padding:11px 16px}
+  form.search{width:100%;max-width:none}
+}
 @media(max-width:640px){
   .hero{min-height:clamp(300px,48vh,440px);padding:36px 16px 44px}
   .hero-handle{font-size:clamp(38px,11vw,56px)}
   .hero-meta{flex-direction:column;align-items:flex-start;gap:10px}
   main{padding:20px 16px 0}
-  .track{grid-template-columns:46px 1fr auto;gap:11px;padding:11px}
+  .track{grid-template-columns:46px minmax(0,1fr) auto auto;gap:9px;padding:11px}
   .track img{width:46px;height:46px;border-radius:10px}
+  .track-source{padding:0 5px}
+  .source{font-size:9px;letter-spacing:0}
   .time{white-space:normal;max-width:104px}
-  form.search{flex-wrap:wrap}
-  form.search button{padding:12px 20px}
+  .myt{font-size:12px}
+  .utc{font-size:9px}
+  form.search{flex-wrap:nowrap}
+  form.search input{padding:12px 15px}
+  form.search button{padding:12px 16px}
   .day-label{top:6px}
+}
+@media(max-width:420px){
+  .track{grid-template-columns:40px minmax(0,1fr) auto auto;gap:7px;padding:10px}
+  .track img{width:40px;height:40px}
+  .track-source{padding:0 3px}
+  .source{font-size:8px;padding:2px 5px}
+  .time{max-width:88px}
+  .myt{font-size:11px}
+  .utc{font-size:8px}
+  .browse-tab{font-size:12px;padding:10px 13px}
 }
 @media (prefers-reduced-motion: reduce){
   .orb,.disc,.track{animation:none}
@@ -200,7 +300,6 @@ footer::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;back
 .pager .disabled{opacity:.35;pointer-events:none}
 .pager-info{width:100%;text-align:center;color:var(--muted);font-size:12px;margin-bottom:4px}
 @media(max-width:640px){.archive-controls{align-items:flex-start}.archive-controls form{width:100%}.archive-controls input[type=date]{flex:1;min-width:0}}
-
 </style>
 </head>
 <body>
@@ -220,11 +319,19 @@ footer::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;back
 </section>
 
 <main>
-<form class="search" method="get" role="search">
-  <input name="q" value="{{ search }}" placeholder="Search artist, track or album…" aria-label="Search scrobbles">
-  <button type="submit">Search</button>
-  {% if search %}<a class="clear" href="/" aria-label="Clear search">Clear</a>{% endif %}
-</form>
+<div class="search-row">
+  <nav class="browse-tabs" aria-label="Browse scrobbles">
+    <a href="{{ url_for('index', q=search, date=selected_date) if search or selected_date else url_for('index') }}"
+       class="browse-tab active" aria-current="page">All Tracks</a>
+    <a href="#track-list" class="browse-tab" data-browse="artist">By Artist</a>
+    <a href="#track-list" class="browse-tab" data-browse="album">By Album</a>
+  </nav>
+  <form class="search" method="get" role="search">
+    <input name="q" value="{{ search }}" placeholder="Search tracks…" aria-label="Search scrobbles">
+    <button type="submit">Search</button>
+    {% if search %}<a class="clear" href="/" aria-label="Clear search">Clear</a>{% endif %}
+  </form>
+</div>
 
 <section class="archive-controls glassy" aria-label="Archive date and pagination controls">
   <form method="get" action="/">
@@ -255,13 +362,15 @@ footer::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;back
 {% for day in days %}
 <section class="day">
   <h2 class="day-label"><span class="day-name">{{ day.label }}</span><span class="day-count">{{ day.tracks|length }} scrobble{{ 's' if day.tracks|length != 1 else '' }}</span></h2>
-  <div class="list">
+  <div class="list" id="track-list">
     {% for t in day.tracks %}
     <article class="track glassy" style="--i:{{ loop.index0 }}">
       {% if t.artwork_url %}<img src="{{ t.artwork_url }}" alt="" loading="lazy">{% else %}<img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237c5cff'/%3E%3Cstop offset='1' stop-color='%23ff5fa8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='56' height='56' fill='url(%23g)'/%3E%3C/svg%3E" alt="">{% endif %}
       <div class="meta">
         <div class="title">{% if t.track_url %}<a href="{{ t.track_url }}" target="_blank" rel="noopener">{{ t.track }}</a>{% else %}{{ t.track }}{% endif %}</div>
         <div class="sub">{{ t.artist }}{% if t.album %} · {{ t.album }}{% endif %}</div>
+      </div>
+      <div class="track-source">
         <span class="source source-{{ (t.source or 'Web Scrobbler')|lower|replace(' ', '-') }}">{{ t.source or 'Web Scrobbler' }}</span>
       </div>
       <div class="time">{% if t.myt %}<span class="myt">{{ t.myt.strftime('%H:%M') }}<em>MYT</em></span><span class="utc">{{ t.utc.strftime('%d %b · %H:%M UTC') }}</span>{% else %}<span class="utc">Time unavailable</span>{% endif %}</div>
@@ -308,6 +417,50 @@ footer::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;back
       window.location.reload();
     }
   }, INTERVAL_MS);
+})();
+
+// Browse tabs: switch the search field's scope for quick client-side filtering
+// of currently rendered archive cards.
+(function () {
+  const tabs = document.querySelectorAll('.browse-tab[data-browse]');
+  const cards = document.querySelectorAll('.track');
+  const searchInput = document.querySelector('form.search input[name="q"]');
+  const searchForm = document.querySelector('form.search');
+  const allTab = document.querySelector('.browse-tab.active');
+  let mode = 'all';
+
+  function applyFilter() {
+    const term = (searchInput.value || '').trim().toLowerCase();
+    cards.forEach(card => {
+      const title = card.querySelector('.title')?.textContent.toLowerCase() || '';
+      const artist = card.querySelector('.sub')?.textContent.toLowerCase() || '';
+      const album = artist.split(' · ').slice(1).join(' · ');
+      let text = title + ' ' + artist;
+      if (mode === 'artist') text = artist.split(' · ')[0];
+      if (mode === 'album') text = album;
+      card.style.display = !term || text.includes(term) ? '' : 'none';
+    });
+  }
+
+  tabs.forEach(tab => {
+    tab.addEventListener('click', event => {
+      event.preventDefault();
+      mode = tab.dataset.browse;
+      tabs.forEach(item => item.classList.toggle('active', item === tab));
+      allTab?.classList.remove('active');
+      searchInput.placeholder = mode === 'artist' ? 'Search artists…' : 'Search albums…';
+      searchInput.setAttribute('aria-label', mode === 'artist' ? 'Search artists' : 'Search albums');
+      applyFilter();
+    });
+  });
+
+  searchInput.addEventListener('input', applyFilter);
+  searchForm.addEventListener('submit', event => {
+    if (mode !== 'all') {
+      event.preventDefault();
+      applyFilter();
+    }
+  });
 })();
 </script>
 </body>

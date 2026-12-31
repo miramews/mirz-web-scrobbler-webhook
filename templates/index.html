@@ -49,66 +49,73 @@ body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 var(--font-b
 /* ---------- Hero header ---------- */
 .hero{
   position:relative;
-  min-height:clamp(340px,56vh,560px);
+  min-height:clamp(380px,60vh,620px);
   display:flex;
   align-items:flex-end;
-  padding:56px 22px 64px;
+  padding:56px 22px 56px;
   overflow:hidden;
   background:#0a0812 url("https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=1920&q=80") center/cover no-repeat;
 }
-/* Two-layer gradient overlay: darkens top for text legibility, fades bottom into body bg */
+/* Gradient overlay: darkens top for text legibility, fades bottom into body bg */
 .hero::before{
   content:"";
   position:absolute;inset:0;
   background:
-    linear-gradient(180deg,rgba(8,7,13,.55) 0%,rgba(8,7,13,.15) 28%,rgba(8,7,13,.35) 62%,rgba(8,7,13,.88) 88%,var(--bg) 100%),
+    linear-gradient(180deg,rgba(8,7,13,.55) 0%,rgba(8,7,13,.15) 28%,rgba(8,7,13,.35) 60%,rgba(8,7,13,.88) 86%,var(--bg) 100%),
     linear-gradient(90deg,rgba(124,92,255,.22),rgba(255,95,168,.12) 60%,transparent);
 }
-/* Subtle top vignette so the hero sits under the aurora orbs gracefully */
 .hero::after{
   content:"";
   position:absolute;inset:0;
   box-shadow:inset 0 0 140px 40px rgba(8,7,13,.55);
   pointer-events:none;
 }
-.hero-inner{position:relative;z-index:2;width:100%;max-width:1000px;margin:0 auto}
+.hero-inner{
+  position:relative;z-index:2;width:100%;max-width:1000px;margin:0 auto;
+  display:flex;flex-direction:column;gap:18px;
+}
 .hero-handle{
   font-family:var(--font-display);
-  font-weight:500;
-  font-size:clamp(36px,4.2vw,64px);
-  letter-spacing:.01em;
+  font-weight:700;
+  font-size:clamp(50px,7vw,70px);
+  line-height:1.02;
+  letter-spacing:-.02em;
   margin:0;
   color:#fff;
-  text-shadow:0 2px 24px rgba(0,0,0,.55);
+  text-shadow:0 4px 30px rgba(0,0,0,.55);
 }
 .hero-handle::before{
   content:"";
   display:inline-block;
-  width:28px;height:3px;border-radius:3px;
+  width:36px;height:4px;border-radius:4px;
   background:var(--grad);
-  margin-right:12px;vertical-align:middle;
+  margin-right:16px;vertical-align:middle;
+  transform:translateY(-.08em);
 }
 .hero-title{
   font-family:var(--font-display);
-  font-weight:700;
-  font-size:clamp(16px,2.4vw,22px);
+  font-weight:500;
+  font-size:clamp(16px,2vw,20px);
   line-height:1.2;
-  letter-spacing:-.01em;
-  margin:10px 0 0;
+  letter-spacing:.01em;
+  margin:0;
   color:var(--muted);
   text-shadow:0 1px 12px rgba(0,0,0,.6);
 }
-
-main{position:relative;z-index:1;max-width:1000px;margin:0 auto;padding:36px 22px 0}
-.glassy{background:var(--glass);border:1px solid var(--line);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.07);backdrop-filter:blur(16px) saturate(150%);-webkit-backdrop-filter:blur(16px) saturate(150%)}
-@supports not ((backdrop-filter:blur(4px)) or (-webkit-backdrop-filter:blur(4px))){.glassy{background:rgba(19,15,31,.94)}}
-
-header{display:flex;justify-content:flex-end;align-items:flex-end;gap:16px;margin-bottom:22px}
+/* Tagline + saved pill, sitting at the bottom of the hero over the fade */
+.hero-meta{
+  display:flex;justify-content:space-between;align-items:center;gap:16px;
+  margin-top:6px;
+}
 .tagline{color:var(--muted);margin:0;font-size:14px}
 .count{padding:9px 16px;border-radius:999px;font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap}
 .count strong{font-size:15px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums;margin-right:4px}
 
-form.search{display:flex;gap:10px;margin:0 0 30px}
+main{position:relative;z-index:1;max-width:1000px;margin:0 auto;padding:24px 22px 0}
+.glassy{background:var(--glass);border:1px solid var(--line);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.07);backdrop-filter:blur(16px) saturate(150%);-webkit-backdrop-filter:blur(16px) saturate(150%)}
+@supports not ((backdrop-filter:blur(4px)) or (-webkit-backdrop-filter:blur(4px))){.glassy{background:rgba(19,15,31,.94)}}
+
+form.search{display:flex;gap:10px;margin:0 0 24px}
 form.search input{flex:1;min-width:0;background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:14px;padding:13px 18px;color:var(--text);font:inherit;transition:border-color .3s var(--ease),box-shadow .3s var(--ease),background .3s var(--ease)}
 form.search input::placeholder{color:var(--faint)}
 form.search input:focus{outline:none;border-color:rgba(167,139,250,.7);box-shadow:0 0 0 4px rgba(124,92,255,.22);background:rgba(255,255,255,.07)}
@@ -161,9 +168,10 @@ footer::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;back
 .footer-updated{display:block;margin-top:6px;color:var(--faint);font-variant-numeric:tabular-nums}
 
 @media(max-width:640px){
-  .hero{min-height:clamp(280px,46vh,420px);padding:36px 16px 48px}
-  main{padding:28px 16px 0}
-  header{flex-direction:column;align-items:flex-start;gap:10px}
+  .hero{min-height:clamp(300px,48vh,440px);padding:36px 16px 44px}
+  .hero-handle{font-size:clamp(38px,11vw,56px)}
+  .hero-meta{flex-direction:column;align-items:flex-start;gap:10px}
+  main{padding:20px 16px 0}
   .track{grid-template-columns:46px 1fr auto;gap:11px;padding:11px}
   .track img{width:46px;height:46px;border-radius:10px}
   .time{white-space:normal;max-width:104px}
@@ -179,7 +187,7 @@ footer::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;back
   .glassy,.day-label{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(19,15,31,.96)}
 }
 
-.archive-controls{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;margin:0 0 28px;padding:16px 18px;border-radius:16px}
+.archive-controls{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;margin:0 0 24px;padding:16px 18px;border-radius:16px}
 .archive-controls form{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:0}
 .archive-controls label,.browse-label{font-size:12px;font-weight:700;color:var(--muted)}
 .archive-controls input[type=date]{background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:11px;padding:10px 12px;color:var(--text);font:inherit;color-scheme:dark}
@@ -200,16 +208,18 @@ footer::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;back
 
 <section class="hero" aria-label="Header image">
   <div class="hero-inner">
-    <p class="hero-handle">@mirzxseven</p>
-    <p class="hero-title">Mira's Scrobbled Music</p>
+    <div>
+      <p class="hero-handle">@mirzxseven</p>
+      <p class="hero-title">Mira's Scrobbled Music</p>
+    </div>
+    <div class="hero-meta">
+      <p class="tagline">Your personal listening history, in one place.</p>
+      <div class="count glassy"><strong>{{ total }}</strong> saved</div>
+    </div>
   </div>
 </section>
 
 <main>
-<header>
-  <p class="tagline">Your personal listening history, in one place.</p>
-  <div class="count glassy"><strong>{{ total }}</strong> saved</div>
-</header>
 <form class="search" method="get" role="search">
   <input name="q" value="{{ search }}" placeholder="Search artist, track or album…" aria-label="Search scrobbles">
   <button type="submit">Search</button>
@@ -282,11 +292,9 @@ footer::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;back
 (function () {
   const INTERVAL_MS = 120000; // 120 seconds
 
-  // Only auto-refresh the "live" view: page 1, no search, no date filter
   const isLiveView = {{ 'true' if (page == 1 and not search and not selected_date) else 'false' }};
   if (!isLiveView) return;
 
-  // Don't refresh while the user is typing in the search box
   let typing = false;
   const input = document.querySelector('form.search input[name="q"]');
   if (input) {
@@ -296,7 +304,6 @@ footer::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;back
 
   setInterval(() => {
     if (typing) return;
-    // Only refresh if the tab is visible and there's no active text selection
     if (document.visibilityState === 'visible' && !window.getSelection().toString()) {
       window.location.reload();
     }

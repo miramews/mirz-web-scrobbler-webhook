@@ -106,6 +106,7 @@ def require_archive_auth(view):
 @app.get("/")
 @require_archive_auth
 def index():
+    now_myt = datetime.now(MYT).strftime("%H:%M:%S")
     try:
         init_db()
         search = request.args.get("q", "").strip()[:100]
@@ -168,6 +169,7 @@ def index():
             has_newer=page > 1, has_older=page < total_pages,
             selected_date=selected_date, date_min=date_min, date_max=date_max,
             archive_total=archive_total,
+            now_myt=now_myt,
         )
     except Exception:
         app.logger.exception("Archive page could not load")
@@ -176,7 +178,8 @@ def index():
                                page_limit=PAGE_LIMIT, retention_days=RETENTION_DAYS,
                                page=1, total_pages=1, page_numbers=[1], filtered_total=0,
                                range_start=0, range_end=0, has_newer=False, has_older=False,
-                               selected_date="", date_min="", date_max="", archive_total=0), 500
+                               selected_date="", date_min="", date_max="", archive_total=0,
+                               now_myt=now_myt), 500
 
 @app.get("/health")
 def health():

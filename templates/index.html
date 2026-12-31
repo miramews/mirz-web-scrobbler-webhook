@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#08070d">
 <title>Mira's Scrobbled Music</title>
-<meta http-equiv="refresh" content="60">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
@@ -217,5 +216,26 @@ footer::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;back
 
 <footer>Browsing the retained {{ retention_days }}-day archive, grouped by day in MYT (UTC+8). Times shown in MYT and UTC. Search, page navigation, and Jump to date browse the retained records. Older scrobbles are deleted automatically.</footer>
 </main>
+  <script>
+(function () {
+  const INTERVAL_MS = 60000; // 60 seconds
+
+  // Don't refresh while the user is typing in the search box
+  let typing = false;
+  const input = document.querySelector('form.search input[name="q"]');
+  if (input) {
+    input.addEventListener('input', () => { typing = true; });
+    input.addEventListener('blur', () => { typing = false; });
+  }
+
+  setInterval(() => {
+    if (typing) return;
+    // Only refresh if the tab is visible and there's no active text selection
+    if (document.visibilityState === 'visible' && !window.getSelection().toString()) {
+      window.location.reload();
+    }
+  }, INTERVAL_MS);
+})();
+</script>
 </body>
 </html>

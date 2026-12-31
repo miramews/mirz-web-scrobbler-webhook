@@ -1,6 +1,6 @@
 import json
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from functools import wraps
 
 import psycopg2
@@ -11,6 +11,18 @@ app = Flask(__name__)
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
 WEBHOOK_SECRET = os.environ.get("WEBHOOK_SECRET", "")
 ARCHIVE_PASSWORD = os.environ.get("ARCHIVE_PASSWORD", "")
+
+
+def _env_int(name, default):
+    try:
+        return int(os.environ.get(name, "") or default)
+    except ValueError:
+        return default
+
+
+RETENTION_DAYS = _env_int("RETENTION_DAYS", 14)
+PAGE_LIMIT = _env_int("PAGE_LIMIT", 2000)
+MYT = timezone(timedelta(hours=8), "MYT")
 
 
 def db():
@@ -38,6 +50,39 @@ def init_db():
                 UNIQUE (artist, track, played_at)
             )
         """)
+
+
+def prune_old_scrobbles(cur):
+    cur.execute(
+        "DELETE FROM scrobbles WHERE COALESCE(played_at, received_at) < NOW() - make_interval(days => %s)",
+        (RETENTION_DAYS,),
+    )
+
+
+def day_label(day):
+    if day is None:
+        return "Undated"
+    return f"{day:%A} {day.day} {day:%B}"
+
+
+def group_by_day(rows):
+    days = []
+    by_key = {}
+    for row in rows:
+        utc = row["played_at"]
+        if isinstance(utc, datetime) and utc.tzinfo is None:
+            utc = utc.replace(tzinfo=timezone.utc)
+        myt = utc.astimezone(MYT) if utc else None
+        row["utc"] = utc
+        row["myt"] = myt
+        key = myt.date() if myt else None
+        group = by_key.get(key)
+        if group is None:
+            group = {"label": day_label(key), "tracks": []}
+            by_key[key] = group
+            days.append(group)
+        group["tracks"].append(row)
+    return days
 
 
 def archive_auth():
@@ -71,22 +116,25 @@ def index():
                     SELECT artist, track, album, played_at, duration, source, artwork_url, track_url
                     FROM scrobbles
                     WHERE artist ILIKE %s OR track ILIKE %s OR album ILIKE %s
-                    ORDER BY played_at DESC NULLS LAST, id DESC LIMIT 500
-                """, (pattern, pattern, pattern))
+                    ORDER BY played_at DESC NULLS LAST, id DESC LIMIT %s
+                """, (pattern, pattern, pattern, PAGE_LIMIT))
             else:
                 cur.execute("""
                     SELECT artist, track, album, played_at, duration, source, artwork_url, track_url
                     FROM scrobbles
-                    ORDER BY played_at DESC NULLS LAST, id DESC LIMIT 500
-                """)
+                    ORDER BY played_at DESC NULLS LAST, id DESC LIMIT %s
+                """, (PAGE_LIMIT,))
             rows = cur.fetchall()
             cur.execute("SELECT COUNT(*) AS total FROM scrobbles")
             total = cur.fetchone()["total"]
-        return render_template("index.html", tracks=rows, error=None, search=search, total=total)
+        days = group_by_day(rows)
+        return render_template("index.html", days=days, error=None, search=search, total=total,
+                               page_limit=PAGE_LIMIT, retention_days=RETENTION_DAYS)
     except Exception:
         app.logger.exception("Archive page could not load")
-        return render_template("index.html", tracks=[], error="The database is not ready or could not be reached.",
-                               search=request.args.get("q", ""), total=0), 500
+        return render_template("index.html", days=[], error="The database is not ready or could not be reached.",
+                               search=request.args.get("q", ""), total=0,
+                               page_limit=PAGE_LIMIT, retention_days=RETENTION_DAYS), 500
 
 
 @app.get("/health")
@@ -152,6 +200,8 @@ def webhook(secret):
             """, (artist, track, album, album_artist, played_at, duration, source,
                   track_url, artwork, json.dumps(song)))
             saved += cur.rowcount
+
+        prune_old_scrobbles(cur)
 
     return jsonify(status="ok", received=len(songs), stored=saved), 200
 

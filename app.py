@@ -148,6 +148,8 @@ def index():
                 LIMIT %s OFFSET %s
             """, tuple(params + [PAGE_LIMIT, offset]))
             rows = cur.fetchall()
+            cur.execute("SELECT COUNT(*) AS total FROM scrobbles")
+            total = cur.fetchone()["total"]
             cur.execute("SELECT COUNT(*) AS total FROM scrobbles WHERE COALESCE(played_at, received_at) >= NOW() - make_interval(days => %s)",
                         (RETENTION_DAYS,))
             archive_total = cur.fetchone()["total"]
@@ -158,7 +160,7 @@ def index():
         date_min = (today_myt - timedelta(days=max(0, RETENTION_DAYS - 1))).isoformat()
         date_max = today_myt.isoformat()
         return render_template(
-            "index.html", days=days, error=None, search=search, total=archive_total,
+            "index.html", days=days, error=None, search=search, total=total,
             page_limit=PAGE_LIMIT, retention_days=RETENTION_DAYS, page=page,
             total_pages=total_pages, page_numbers=page_numbers, filtered_total=filtered_total,
             range_start=(offset + 1 if filtered_total else 0),

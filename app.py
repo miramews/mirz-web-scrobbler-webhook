@@ -161,7 +161,7 @@ def index():
                   AND COALESCE(played_at, received_at) >= NOW() - make_interval(days => %s)
                 ORDER BY source
             """, (RETENTION_DAYS,))
-            sources = [row["source"] for row in cur.fetchall()]
+            sources = sorted({row["source"] for row in cur.fetchall()} | {"Apple Music"})
             cur.execute("SELECT COUNT(*) AS total FROM scrobbles WHERE COALESCE(played_at, received_at) >= NOW() - make_interval(days => %s)",
                         (RETENTION_DAYS,))
             archive_total = cur.fetchone()["total"]

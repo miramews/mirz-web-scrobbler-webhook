@@ -110,6 +110,9 @@ def index():
     try:
         init_db()
         search = request.args.get("q", "").strip()[:100]
+        browse = request.args.get("browse", "all").strip().lower()
+        if browse not in ("all", "artist", "album"):
+            browse = "all"
         selected_date = request.args.get("date", "").strip()
         try:
             page = max(1, int(request.args.get("page", "1")))
@@ -128,8 +131,15 @@ def index():
         params = [RETENTION_DAYS]
         if search:
             pattern = "%" + search + "%"
-            where.append("(artist ILIKE %s OR track ILIKE %s OR album ILIKE %s)")
-            params.extend([pattern, pattern, pattern])
+            if browse == "artist":
+                where.append("artist ILIKE %s")
+                params.append(pattern)
+            elif browse == "album":
+                where.append("album ILIKE %s")
+                params.append(pattern)
+            else:
+                where.append("(artist ILIKE %s OR track ILIKE %s OR album ILIKE %s)")
+                params.extend([pattern, pattern, pattern])
         if date_value:
             where.append("(played_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date = %s")
             params.append(date_value)
@@ -174,7 +184,7 @@ def index():
     except Exception:
         app.logger.exception("Archive page could not load")
         return render_template("index.html", days=[], error="The database is not ready or could not be reached.",
-                               search=request.args.get("q", ""), total=0,
+                               search=request.args.get("q", ""), browse=request.args.get("browse", "all"), total=0,
                                page_limit=PAGE_LIMIT, retention_days=RETENTION_DAYS,
                                page=1, total_pages=1, page_numbers=[1], filtered_total=0,
                                range_start=0, range_end=0, has_newer=False, has_older=False,

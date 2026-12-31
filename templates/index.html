@@ -46,13 +46,65 @@ body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 var(--font-b
 @keyframes drift{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(4vw,3vh,0) scale(1.12)}}
 .aurora::after{content:"";position:absolute;inset:0;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E")}
 
-main{position:relative;z-index:1;max-width:1000px;margin:0 auto;padding:56px 22px 0}
+/* ---------- Hero header ---------- */
+.hero{
+  position:relative;
+  min-height:clamp(340px,56vh,560px);
+  display:flex;
+  align-items:flex-end;
+  padding:56px 22px 64px;
+  overflow:hidden;
+  background:#0a0812 url("https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=1920&q=80") center/cover no-repeat;
+}
+/* Two-layer gradient overlay: darkens top for text legibility, fades bottom into body bg */
+.hero::before{
+  content:"";
+  position:absolute;inset:0;
+  background:
+    linear-gradient(180deg,rgba(8,7,13,.55) 0%,rgba(8,7,13,.15) 28%,rgba(8,7,13,.35) 62%,rgba(8,7,13,.88) 88%,var(--bg) 100%),
+    linear-gradient(90deg,rgba(124,92,255,.22),rgba(255,95,168,.12) 60%,transparent);
+}
+/* Subtle top vignette so the hero sits under the aurora orbs gracefully */
+.hero::after{
+  content:"";
+  position:absolute;inset:0;
+  box-shadow:inset 0 0 140px 40px rgba(8,7,13,.55);
+  pointer-events:none;
+}
+.hero-inner{position:relative;z-index:2;width:100%;max-width:1000px;margin:0 auto}
+.hero-handle{
+  font-family:var(--font-display);
+  font-weight:500;
+  font-size:clamp(36px,4.2vw,64px);
+  letter-spacing:.01em;
+  margin:0;
+  color:#fff;
+  text-shadow:0 2px 24px rgba(0,0,0,.55);
+}
+.hero-handle::before{
+  content:"";
+  display:inline-block;
+  width:28px;height:3px;border-radius:3px;
+  background:var(--grad);
+  margin-right:12px;vertical-align:middle;
+}
+.hero-title{
+  font-family:var(--font-display);
+  font-weight:700;
+  font-size:clamp(16px,2.4vw,22px);
+  line-height:1.2;
+  letter-spacing:-.01em;
+  margin:10px 0 0;
+  color:var(--muted);
+  text-shadow:0 1px 12px rgba(0,0,0,.6);
+}
+
+main{position:relative;z-index:1;max-width:1000px;margin:0 auto;padding:36px 22px 0}
 .glassy{background:var(--glass);border:1px solid var(--line);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.07);backdrop-filter:blur(16px) saturate(150%);-webkit-backdrop-filter:blur(16px) saturate(150%)}
 @supports not ((backdrop-filter:blur(4px)) or (-webkit-backdrop-filter:blur(4px))){.glassy{background:rgba(19,15,31,.94)}}
 
-header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:26px}
-h1{font-family:var(--font-display);font-weight:700;font-size:clamp(28px,5.6vw,52px);line-height:1.08;letter-spacing:-.02em;margin:0;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 28px rgba(150,90,255,.35))}
-.tagline{color:var(--muted);margin:10px 0 0;font-size:15px}
+header{display:flex;justify-content:flex-end;align-items:flex-end;gap:16px;margin-bottom:22px}
+.tagline{color:var(--muted);margin:0;font-size:14px}
 .count{padding:9px 16px;border-radius:999px;font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap}
 .count strong{font-size:15px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums;margin-right:4px}
 
@@ -109,8 +161,9 @@ footer::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;back
 .footer-updated{display:block;margin-top:6px;color:var(--faint);font-variant-numeric:tabular-nums}
 
 @media(max-width:640px){
-  main{padding:32px 16px 0}
-  header{flex-direction:column;align-items:flex-start;gap:14px}
+  .hero{min-height:clamp(280px,46vh,420px);padding:36px 16px 48px}
+  main{padding:28px 16px 0}
+  header{flex-direction:column;align-items:flex-start;gap:10px}
   .track{grid-template-columns:46px 1fr auto;gap:11px;padding:11px}
   .track img{width:46px;height:46px;border-radius:10px}
   .time{white-space:normal;max-width:104px}
@@ -144,12 +197,17 @@ footer::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;back
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><span class="orb o1"></span><span class="orb o2"></span><span class="orb o3"></span></div>
+
+<section class="hero" aria-label="Header image">
+  <div class="hero-inner">
+    <p class="hero-handle">@mirzxseven</p>
+    <p class="hero-title">Mira's Scrobbled Music</p>
+  </div>
+</section>
+
 <main>
 <header>
-  <div>
-    <h1>Mira's Scrobbled Music</h1>
-    <p class="tagline">Your personal listening history, in one place.</p>
-  </div>
+  <p class="tagline">Your personal listening history, in one place.</p>
   <div class="count glassy"><strong>{{ total }}</strong> saved</div>
 </header>
 <form class="search" method="get" role="search">
@@ -222,7 +280,7 @@ footer::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;back
 </main>
 <script>
 (function () {
-  const INTERVAL_MS = 240000; // 240 seconds
+  const INTERVAL_MS = 120000; // 120 seconds
 
   // Only auto-refresh the "live" view: page 1, no search, no date filter
   const isLiveView = {{ 'true' if (page == 1 and not search and not selected_date) else 'false' }};

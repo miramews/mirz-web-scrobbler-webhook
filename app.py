@@ -16,7 +16,7 @@ ARCHIVE_PASSWORD = os.environ.get("ARCHIVE_PASSWORD", "")
 def db():
     if not DATABASE_URL:
         raise RuntimeError("DATABASE_URL is not configured. Connect the Render PostgreSQL database.")
-    return psycopg2.connect(DATABASE_URL)
+    return psycopg2.connect(DATABASE_URL, sslmode="require")
 
 
 def init_db():

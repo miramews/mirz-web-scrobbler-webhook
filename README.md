@@ -1,37 +1,76 @@
 # Personal Scrobble Archive
 
-A small private listening-history page that receives Web Scrobbler webhook events and stores completed scrobbles in PostgreSQL.
+A small private listening-history page that receives Web Scrobbler webhook events and stores completed scrobbles in Supabase PostgreSQL.
+
+## Free hosting setup: Render + Supabase
+
+This project does not need a Render Blueprint or a Render database. Create the database in Supabase, then create a regular free web service in Render.
+
+### 1. Create the Supabase database
+
+1. Sign up at https://supabase.com/ and create a new project on the Free plan.
+2. Choose a project name and database password. Save the database password somewhere private.
+3. Wait for the database to finish provisioning.
+4. Open **Connect** (or **Project Settings → Database**) and find the connection string.
+5. For a Render-hosted app, use the **Session pooler** connection string if available. It is generally the easiest option when the hosting service needs IPv4 connectivity. Choose the URI format.
+6. Replace the password placeholder with your actual database password. If the password has special characters, use the URL-encoded version Supabase provides.
+7. Keep the complete connection string private. It is a database credential.
+
+### 2. Create the free Render web service
+
+1. Open https://render.com/ and choose **New + → Web Service** (not Blueprint).
+2. Connect GitHub and select `miramews/mirz-web-scrobbler-webhook`.
+3. Set the service name to something like `mirz-scrobbler-archive`.
+4. Runtime/language: **Python 3**.
+5. Branch: **main**.
+6. Build command: `pip install -r requirements.txt`
+7. Start command: `gunicorn app:app`
+8. Select the **Free** instance type.
+9. Before deploying, add these environment variables in the Environment section:
+   - `DATABASE_URL` — your Supabase PostgreSQL connection URI
+   - `WEBHOOK_SECRET` — generate a long random secret, or use Render's Generate option
+   - `ARCHIVE_PASSWORD` — create a separate strong password for viewing the archive
+10. Click **Create Web Service** and wait for the first deploy to finish.
+
+### 3. Connect Web Scrobbler
+
+Your Render service gets an address like `https://your-service.onrender.com`.
+
+The webhook address format is:
+
+`https://your-service.onrender.com/webhook/YOUR_WEBHOOK_SECRET`
+
+Replace the example service name and secret with your own values. In Web Scrobbler's extension settings, add this webhook URL. Keep your existing B-CD integration as it is; this archive is a separate receiver, provided Web Scrobbler supports configuring both destinations in your setup.
+
+### 4. Open the archive
+
+Visit the Render service's main address. The browser will ask you to sign in:
+- Username: anything you like
+- Password: the value you set for `ARCHIVE_PASSWORD`
+
+Scrobble a song and refresh the archive page to see it.
 
 ## What it does
 
 - Stores completed `scrobble` events only (not now-playing, pause, or love events).
-- Handles Web Scrobbler payloads containing one song or a batch of songs.
-- Keeps artist, track, album, album artist, play time, duration, source, track link, cover art, and the original song data.
-- Avoids duplicate inserts for the same artist, track, and timestamp.
-- Provides a dark archive page with search across artist, track, and album.
-- Protects the archive page with a password. The webhook URL has its own secret.
+- Handles one-song and multi-song Web Scrobbler payloads.
+- Saves artist, track, album, album artist, timestamp, duration, source, track link, artwork, and the raw song payload.
+- Avoids duplicate inserts for matching artist, track, and timestamp.
+- Offers a dark history page with search by artist, track, or album.
+- Protects the archive page with a password and the webhook with its own secret.
 
-## Deploy on Render (beginner-friendly)
+## Free-tier caveats
 
-1. Sign in to Render and choose **New +** then **Blueprint**.
-2. Connect GitHub and select **miramews/mirz-web-scrobbler-webhook**.
-3. Render will read `render.yaml` and create a Python web service plus a PostgreSQL database. Approve the setup.
-4. Wait for the service to finish deploying. Render generates two private values: `WEBHOOK_SECRET` and `ARCHIVE_PASSWORD`. Find them in the service's **Environment** page. Do not share or post them.
-5. Your webhook address is your service's public address followed by `/webhook/` and the value of `WEBHOOK_SECRET`. Example shape: `https://your-service.onrender.com/webhook/your-secret` (this is a format example, not a real URL).
-6. In the Web Scrobbler extension settings, add the new webhook URL. Keep your existing B-CD setup intact; this archive is an additional receiver if your extension settings support multiple webhook/scrobbler connections.
-7. To open your archive, visit the service's main URL. When the browser asks you to sign in, use any username and the value of `ARCHIVE_PASSWORD` as the password.
-8. Play and scrobble a track, then refresh the archive page.
-
-## Security and privacy
-
-- Do not put webhook or archive passwords in this repository or share them publicly.
-- The archive page requires a password; the receiver accepts only the generated webhook secret.
-- The raw Web Scrobbler song payload is retained in the database for possible future features.
-- This is a personal starter project, not a public multi-user service.
+- Render Free web services sleep after 15 minutes without incoming traffic and can take about a minute to wake up.
+- Supabase Free databases have 500 MB of database storage and may pause after about a week of low activity. If paused, resume the project from Supabase Dashboard; data is retained during the restore window.
+- Supabase Free does not include automatic database backups. Export your listening history occasionally if it matters to you.
+- This is a personal hobby archive, not a hardened public service.
 
 ## Troubleshooting
 
-- `/health` should show a small JSON response with `status: ok`.
-- If the archive says the database is unavailable, check that Render created the PostgreSQL database and attached `DATABASE_URL`.
-- Web Scrobbler's webhook API expects the receiver to respond with HTTP 200. This app returns 200 for valid-secret webhook requests, including event types it doesn't store.
-- Web Scrobbler webhook documentation: https://github.com/web-scrobbler/web-scrobbler/wiki/Webhook-API
+- `/health` should return JSON containing `status: ok`.
+- If the page reports a database issue, check the Render `DATABASE_URL` value and confirm the Supabase project is active.
+- Use the Supabase Session pooler connection string if a direct database connection cannot be reached from Render.
+- Never commit webhook secrets, archive passwords, or database connection strings to GitHub.
+
+Web Scrobbler webhook docs: https://github.com/web-scrobbler/web-scrobbler/wiki/Webhook-API

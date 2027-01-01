@@ -221,6 +221,9 @@ form.search a.clear:hover{color:var(--text)}
 .source-bandcamp{background:rgba(98,154,169,.14);border-color:rgba(120,190,205,.42);color:#a8d8e2}
 .source-tidal{background:rgba(0,231,255,.1);border-color:rgba(0,231,255,.38);color:#8fe9f2}
 .track-source{white-space:nowrap;padding-left:8px;padding-right:8px}
+.source-link{cursor:pointer;text-decoration:none;transition:filter .18s,transform .18s}
+.source-link:hover{filter:brightness(1.2);transform:translateY(-1px)}
+.source-link:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .time{text-align:right;white-space:nowrap}
 .myt{font-weight:800;font-size:13.5px;font-variant-numeric:tabular-nums;color:var(--text)}
 .myt em{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--accent);margin-left:3px}
@@ -361,7 +364,7 @@ footer::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;back
         <div class="sub">{{ t.artist }}{% if t.album %} · {{ t.album }}{% endif %}</div>
       </div>
       <div class="track-source">
-        <span class="source source-{{ (t.source or 'Web Scrobbler')|lower|replace(' ', '-') }}">{{ t.source or 'Web Scrobbler' }}</span>
+        <a class="source source-link source-{{ (t.source or 'Web Scrobbler')|lower|replace(' ', '-') }}" href="{{ url_for('index', source=t.source or 'Web Scrobbler', q=search or None, date=selected_date or None) }}" aria-label="Filter by {{ t.source or 'Web Scrobbler' }}">{{ t.source or 'Web Scrobbler' }}</a>
       </div>
       <div class="time">{% if t.myt %}<span class="myt">{{ t.myt.strftime('%H:%M') }}<em>MYT</em></span><span class="utc">{{ t.utc.strftime('%d %b · %H:%M UTC') }}</span>{% else %}<span class="utc">Time unavailable</span>{% endif %}</div>
     </article>
